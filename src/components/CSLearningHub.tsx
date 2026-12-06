@@ -74,15 +74,16 @@ export const CSLearningHub: React.FC<CSLearningHubProps> = ({
   const currentCoursePool = getCoursesForTab();
 
   const filteredCourses = currentCoursePool.filter((c) => {
-    const matchYear = selectedYear === 'all' || c.recommendedYear.includes(selectedYear);
+    const matchYear = selectedYear === 'all' || (c.recommendedYear && c.recommendedYear.includes(selectedYear));
     const matchCategory = selectedCategory === 'all' || c.category === selectedCategory;
     const matchSearch =
-      c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      searchQuery.trim() === '' ||
+      (c.title && c.title.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (c.code && c.code.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (c.instructor && c.instructor.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (c.semester && c.semester.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      c.keyTopics.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (c.problemSets && c.problemSets.some((p) => p.toLowerCase().includes(searchQuery.toLowerCase())));
+      (c.keyTopics && c.keyTopics.some((t) => t && t.toLowerCase().includes(searchQuery.toLowerCase()))) ||
+      (c.problemSets && c.problemSets.some((p) => p && p.toLowerCase().includes(searchQuery.toLowerCase())));
     return matchYear && matchCategory && matchSearch;
   });
 

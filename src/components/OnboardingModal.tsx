@@ -27,7 +27,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   onSaveProfile,
 }) => {
   const [step, setStep] = useState(1);
-  const [data, setData] = useState<StudentProfile>(profile);
+  const [data, setData] = useState<StudentProfile>(() => ({
+    ...profile,
+    interests: Array.isArray(profile?.interests) ? profile.interests : [],
+    preferredLanguages: Array.isArray(profile?.preferredLanguages) ? profile.preferredLanguages : [],
+    helpGoals: Array.isArray(profile?.helpGoals) ? profile.helpGoals : [],
+    mainChallenges: Array.isArray(profile?.mainChallenges) ? profile.mainChallenges : [],
+  }));
 
   if (!isOpen) return null;
 
@@ -245,7 +251,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </label>
               <div className="flex flex-wrap gap-2">
                 {interestOptions.map((item) => {
-                  const isSelected = data.interests.includes(item);
+                  const isSelected = (data.interests || []).includes(item);
                   return (
                     <button
                       key={item}
@@ -270,7 +276,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </label>
               <div className="flex flex-wrap gap-2">
                 {languageOptions.map((lang) => {
-                  const isSelected = data.preferredLanguages.includes(lang);
+                  const isSelected = (data.preferredLanguages || []).includes(lang);
                   return (
                     <button
                       key={lang}

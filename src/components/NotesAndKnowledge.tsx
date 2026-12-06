@@ -87,9 +87,10 @@ export const NotesAndKnowledge: React.FC<NotesAndKnowledgeProps> = ({
   const filteredNotes = notes.filter((n) => {
     const matchCat = selectedCategory === 'all' || n.category === selectedCategory;
     const matchSearch =
-      n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      n.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      n.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+      searchQuery.trim() === '' ||
+      (n.title && n.title.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (n.content && n.content.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (n.tags && n.tags.some((t) => t && t.toLowerCase().includes(searchQuery.toLowerCase())));
     return matchCat && matchSearch;
   });
 

@@ -39,9 +39,10 @@ export const ProjectLab: React.FC<ProjectLabProps> = ({
   const filteredProjects = projects.filter((p) => {
     const matchCat = selectedCategory === 'all' || p.category === selectedCategory;
     const matchSearch =
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.techStack.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      p.problemStatement.toLowerCase().includes(searchQuery.toLowerCase());
+      searchQuery.trim() === '' ||
+      (p.title && p.title.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (p.techStack && p.techStack.some((t) => t && t.toLowerCase().includes(searchQuery.toLowerCase()))) ||
+      (p.problemStatement && p.problemStatement.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchCat && matchSearch;
   });
 

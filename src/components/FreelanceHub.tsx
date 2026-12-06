@@ -243,7 +243,7 @@ export const FreelanceHub: React.FC<FreelanceHubProps> = ({ onAskCopilot }) => {
                   <span>{p.clientOrPlatform}</span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono text-emerald-400">
-                    {p.totalValue.toLocaleString()} {p.rateType.includes('ETB') ? 'ETB' : 'USD'}
+                    {p.totalValue.toLocaleString()} {(p.rateType || '').includes('ETB') ? 'ETB' : 'USD'}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{p.estimatedHours} hrs</span>

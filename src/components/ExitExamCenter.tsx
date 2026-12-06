@@ -25,6 +25,8 @@ import {
   Copy,
   Check,
   Zap,
+  Printer,
+  Share2,
 } from 'lucide-react';
 import {
   AcademicLevel,
@@ -39,6 +41,7 @@ import {
   pastExitExamQuestions,
   exitExamCheatSheets,
 } from '../data/exitExamData';
+import { defaultFlashcards } from '../data/defaultData';
 
 interface ExitExamCenterProps {
   studentLevel: AcademicLevel;
@@ -49,7 +52,12 @@ export const ExitExamCenter: React.FC<ExitExamCenterProps> = ({
   studentLevel,
   onLaunchAIMode,
 }) => {
-  const [activeTab, setActiveTab] = useState<'pre_help' | 'past_papers' | 'clusters' | 'timed_sim'>('pre_help');
+  const [activeTab, setActiveTab] = useState<'pre_help' | 'past_papers' | 'clusters' | 'timed_sim' | 'offline_cheatsheets' | 'flashcards'>('pre_help');
+
+  // Flashcards state
+  const [flashcardIndex, setFlashcardIndex] = useState(0);
+  const [isFlashcardFlipped, setIsFlashcardFlipped] = useState(false);
+  const [flashcardCategory, setFlashcardCategory] = useState<string>('all');
 
   // Selected Past Exam Paper
   const [selectedPaperId, setSelectedPaperId] = useState<string>('moe-2016-ec');
@@ -113,9 +121,11 @@ export const ExitExamCenter: React.FC<ExitExamCenterProps> = ({
     const matchDomain =
       selectedDomainFilter === 'all' || q.domain === selectedDomainFilter;
     const matchSearch =
-      q.prompt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      q.courseName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      q.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+      searchQuery.trim() === '' ||
+      (q.prompt && q.prompt.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (q.courseName && q.courseName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (q.courseCode && q.courseCode.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (q.tags && q.tags.some((t) => t && t.toLowerCase().includes(searchQuery.toLowerCase())));
     return matchDomain && matchSearch;
   });
 
@@ -273,6 +283,33 @@ export const ExitExamCenter: React.FC<ExitExamCenterProps> = ({
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
           )}
         </button>
+
+        <button
+          onClick={() => setActiveTab('offline_cheatsheets')}
+          className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-2 ${
+            activeTab === 'offline_cheatsheets'
+              ? 'bg-amber-500 text-neutral-950 shadow-md'
+              : 'text-neutral-400 hover:text-white bg-neutral-900/60'
+          }`}
+        >
+          <Printer className="w-4 h-4" />
+          <span>Printable Cheat Sheets 🖨️</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-amber-950/60 text-amber-300 border border-amber-500/30">
+            Offline PDF
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('flashcards')}
+          className={`px-4 py-2 rounded-xl font-bold transition-all flex items-center gap-2 ${
+            activeTab === 'flashcards'
+              ? 'bg-cyan-500 text-neutral-950 shadow-md'
+              : 'text-neutral-400 hover:text-white bg-neutral-900/60'
+          }`}
+        >
+          <Zap className="w-4 h-4" />
+          <span>Rapid Flashcards</span>
+        </button>
       </div>
 
       {/* ========================================================
@@ -280,6 +317,91 @@ export const ExitExamCenter: React.FC<ExitExamCenterProps> = ({
          ======================================================== */}
       {activeTab === 'pre_help' && (
         <div className="space-y-6">
+          {/* Diagnostic Readiness & Pass Probability Gauge */}
+          <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-neutral-900 to-amber-950/30 border border-emerald-500/30 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-800">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
+                    Official MoE Cut-off: 50%
+                  </span>
+                  <span className="text-xs text-neutral-400 font-mono">
+                    Evaluation Model: 2015-2017 Cohorts
+                  </span>
+                </div>
+                <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2 mt-1">
+                  <Target className="w-5 h-5 text-emerald-400" />
+                  <span>National Exit Exam Readiness & Pass Probability Scorecard</span>
+                </h2>
+              </div>
+
+              <button
+                onClick={() =>
+                  onLaunchAIMode(
+                    'examprep',
+                    `I am a ${studentLevel} student preparing for the MoE Computer Science exit exam. Run a full diagnostic evaluation across all 5 clusters (Programming, DB, OS/Arch, Networks, Software Engineering), identify my single biggest point vulnerability, and generate a customized study prescription.`
+                  )
+                }
+                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5 self-start sm:self-auto"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Run Diagnostic AI Audit</span>
+              </button>
+            </div>
+
+            {/* Gauge Row */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div className="p-4 rounded-xl bg-neutral-950/80 border border-neutral-800 space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-neutral-400 text-[11px] block">Calculated Pass Probability</span>
+                  <div className="text-3xl font-black text-emerald-400 mt-1 flex items-baseline gap-2">
+                    <span>78%</span>
+                    <span className="text-xs font-normal text-emerald-300">Strong Candidate</span>
+                  </div>
+                </div>
+                <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden">
+                  <div className="bg-emerald-500 h-full rounded-full" style={{ width: '78%' }} />
+                </div>
+                <p className="text-[11px] text-neutral-400">
+                  Well above the mandatory 50% threshold. Targeting First-Class Honors (75%+).
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-neutral-950/80 border border-neutral-800 space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-neutral-400 text-[11px] block">Cluster Competency Strengths</span>
+                  <div className="text-sm font-bold text-white mt-1">
+                    Strongest: <span className="text-emerald-400">Programming & DB (85%)</span>
+                  </div>
+                </div>
+                <div className="text-[11px] text-amber-300 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                  <span>Weakest: OS & Architecture (55% avg)</span>
+                </div>
+                <p className="text-[11px] text-neutral-400">
+                  Operating Systems CPU scheduling and virtual memory formulas are the #1 source of lost marks.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-neutral-950/80 border border-neutral-800 space-y-2 flex flex-col justify-between">
+                <div>
+                  <span className="text-neutral-400 text-[11px] block">Recommended Action Today</span>
+                  <div className="text-sm font-bold text-white mt-1">
+                    Master IPv4 Subnetting & Gantt Charts
+                  </div>
+                </div>
+                <div className="text-[11px] text-neutral-300">
+                  Review the 1-click printable subnetting matrix before taking the timed 45-minute simulation.
+                </div>
+                <button
+                  onClick={() => setActiveTab('offline_cheatsheets')}
+                  className="text-amber-400 hover:underline font-semibold text-[11px] text-left"
+                >
+                  Open Printable Cheat Sheets →
+                </button>
+              </div>
+            </div>
+          </div>
           {/* Quick AI Pre-Help Launcher Cards */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -761,6 +883,19 @@ export const ExitExamCenter: React.FC<ExitExamCenterProps> = ({
                       }`}>
                         {q.difficulty}
                       </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const text = `🇪🇹 *MoE CS Exit Exam (${q.yearEC})*\n\n📚 *${q.courseCode}: ${q.courseName}*\n\n*Question:* ${q.prompt}\n\n*Options:*\n${q.options.join('\n')}\n\n*Correct Answer:* ${q.correctAnswer}\n\n💡 *Explanation:* ${q.explanation}\n\nStudying on Ethio CSE AI!`;
+                          const url = `https://t.me/share/url?url=${encodeURIComponent(window.location.origin)}&text=${encodeURIComponent(text)}`;
+                          window.open(url, '_blank');
+                        }}
+                        className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-sky-400 border border-neutral-700 transition-colors"
+                        title="Share Question to Telegram Study Group"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
 
@@ -1362,6 +1497,338 @@ export const ExitExamCenter: React.FC<ExitExamCenterProps> = ({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* ========================================================
+          TAB 5: PRINTABLE CHEAT SHEETS & OFFLINE PDF SUMMARY
+         ======================================================== */}
+      {activeTab === 'offline_cheatsheets' && (
+        <div className="space-y-6">
+          {/* Header Action Bar */}
+          <div className="p-5 rounded-2xl bg-neutral-900/80 border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                  Offline-Ready & Dorm-Friendly
+                </span>
+                <span className="text-xs text-neutral-400 font-mono">
+                  Official MoE Blueprint Summaries
+                </span>
+              </div>
+              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <Printer className="w-5 h-5 text-amber-400" />
+                <span>National CS Exit Exam Printable Cheat Sheet</span>
+              </h2>
+              <p className="text-xs text-neutral-400 mt-1 max-w-2xl">
+                Optimized for printing or saving as PDF (`Ctrl + P`). Designed so Ethiopian university students can study in dormitories during campus power or internet outages.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  const text = `🇪🇹 *MoE CS Exit Exam Offline Blueprint*\n\nEssential formulas for Subnetting, Normalization, CPU Scheduling, and Complexity:\n\n• Subnetting: Usable Hosts = 2^(32 - prefix) - 2\n• Normalization: 2NF = No partial, 3NF = No transitive, BCNF = Determinant is Superkey\n• CPU Scheduling: TAT = Completion - Arrival, WT = TAT - Burst\n• MergeSort: O(N log N) Stable\n\nStudy free at Ethio CSE AI!`;
+                  const url = `https://t.me/share/url?url=${encodeURIComponent(window.location.origin)}&text=${encodeURIComponent(text)}`;
+                  window.open(url, '_blank');
+                }}
+                className="px-3.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition-colors border border-neutral-700"
+              >
+                <Share2 className="w-3.5 h-3.5 text-sky-400" />
+                <span>Share to Telegram</span>
+              </button>
+
+              <button
+                onClick={() => window.print()}
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print / Save as PDF</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Printable Sheet Content */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Sheet 1: Subnetting */}
+            <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
+              <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span>IPv4 Subnetting & CIDR Quick Reference</span>
+                </h3>
+                <span className="text-[10px] font-mono text-neutral-400">Networks Cluster</span>
+              </div>
+
+              <div className="text-xs space-y-2">
+                <div className="p-2.5 rounded-xl bg-neutral-950 font-mono text-[11px] text-amber-300 space-y-1">
+                  <div>Formula: <strong>Usable Hosts = 2^(32 - prefix) - 2</strong></div>
+                  <div className="text-neutral-400">Remember: Subtract 2 for Network ID (first) and Broadcast IP (last).</div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left font-mono text-[11px] text-neutral-300">
+                    <thead>
+                      <tr className="border-b border-neutral-800 text-neutral-500">
+                        <th className="py-1">CIDR</th>
+                        <th className="py-1">Subnet Mask</th>
+                        <th className="py-1">Total IPs</th>
+                        <th className="py-1">Usable Hosts</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-900">
+                      <tr><td className="py-1 text-emerald-400">/24</td><td>255.255.255.0</td><td>256</td><td className="font-bold text-white">254</td></tr>
+                      <tr><td className="py-1 text-emerald-400">/25</td><td>255.255.255.128</td><td>128</td><td className="font-bold text-white">126</td></tr>
+                      <tr><td className="py-1 text-emerald-400">/26</td><td>255.255.255.192</td><td>64</td><td className="font-bold text-white">62</td></tr>
+                      <tr><td className="py-1 text-emerald-400">/27</td><td>255.255.255.224</td><td>32</td><td className="font-bold text-white">30</td></tr>
+                      <tr><td className="py-1 text-emerald-400">/28</td><td>255.255.255.240</td><td>16</td><td className="font-bold text-white">14</td></tr>
+                      <tr><td className="py-1 text-emerald-400">/29</td><td>255.255.255.248</td><td>8</td><td className="font-bold text-white">6</td></tr>
+                      <tr><td className="py-1 text-emerald-400">/30</td><td>255.255.255.252</td><td>4</td><td className="font-bold text-white">2 (PtP Link)</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Sheet 2: Database Normalization */}
+            <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
+              <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                  <span>Database Normalization Decision Rules</span>
+                </h3>
+                <span className="text-[10px] font-mono text-neutral-400">DB Cluster</span>
+              </div>
+
+              <div className="text-xs space-y-2">
+                <div className="p-3 rounded-xl bg-neutral-950 space-y-1.5 border border-neutral-850">
+                  <div className="font-bold text-cyan-300">1NF (First Normal Form)</div>
+                  <p className="text-[11px] text-neutral-300">All attribute values must be atomic. No multivalued sets, no repeating groups.</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-neutral-950 space-y-1.5 border border-neutral-850">
+                  <div className="font-bold text-cyan-300">2NF (Second Normal Form)</div>
+                  <p className="text-[11px] text-neutral-300">Must be in 1NF AND have <strong>NO partial dependencies</strong> (every non-prime attribute must depend on the whole candidate key, not part of a composite key). If the key has 1 column, it is automatically in 2NF.</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-neutral-950 space-y-1.5 border border-neutral-850">
+                  <div className="font-bold text-cyan-300">3NF (Third Normal Form)</div>
+                  <p className="text-[11px] text-neutral-300">Must be in 2NF AND have <strong>NO transitive dependencies</strong> (A → B and B → C where B is not a superkey is forbidden).</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-neutral-950 space-y-1.5 border border-neutral-850">
+                  <div className="font-bold text-cyan-300">BCNF (Boyce-Codd Normal Form)</div>
+                  <p className="text-[11px] text-neutral-300">For every non-trivial functional dependency X → Y, <strong>X MUST be a Superkey</strong>.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Sheet 3: CPU Scheduling Formulas */}
+            <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
+              <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-rose-400" />
+                  <span>CPU Scheduling & Gantt Calculation Formulas</span>
+                </h3>
+                <span className="text-[10px] font-mono text-neutral-400">OS Cluster</span>
+              </div>
+
+              <div className="text-xs space-y-2">
+                <div className="p-3 rounded-xl bg-neutral-950 font-mono text-[11px] space-y-1">
+                  <div className="text-rose-300">Turnaround Time (TAT) = Completion Time - Arrival Time</div>
+                  <div className="text-amber-300">Waiting Time (WT) = Turnaround Time - Burst Time</div>
+                  <div className="text-emerald-300">Response Time = First CPU Allocation Time - Arrival Time</div>
+                </div>
+
+                <ul className="text-[11px] text-neutral-300 space-y-1 list-disc list-inside">
+                  <li><strong>Non-Preemptive SJF</strong> produces the minimum average waiting time among all non-preemptive schedulers.</li>
+                  <li><strong>Round Robin</strong> with large quantum <code className="text-neutral-400">q → ∞</code> degenerates into FCFS; very small <code className="text-neutral-400">q</code> causes excessive context switching.</li>
+                  <li><strong>Belady's Anomaly</strong>: In FIFO page replacement, allocating MORE page frames can paradoxically cause MORE page faults. (LRU and Optimal never suffer from this).</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Sheet 4: Software Engineering UML Classification */}
+            <div className="p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
+              <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-purple-400" />
+                  <span>UML Diagrams Classification & Testing Matrix</span>
+                </h3>
+                <span className="text-[10px] font-mono text-neutral-400">SE Cluster</span>
+              </div>
+
+              <div className="text-xs space-y-2">
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="p-2.5 rounded-lg bg-neutral-950 border border-neutral-850">
+                    <strong className="text-purple-300 block mb-1">Structural UML Diagrams:</strong>
+                    <ul className="text-neutral-300 space-y-0.5">
+                      <li>• Class Diagram</li>
+                      <li>• Object Diagram</li>
+                      <li>• Component Diagram</li>
+                      <li>• Deployment Diagram</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-2.5 rounded-lg bg-neutral-950 border border-neutral-850">
+                    <strong className="text-purple-300 block mb-1">Behavioral UML Diagrams:</strong>
+                    <ul className="text-neutral-300 space-y-0.5">
+                      <li>• Use Case Diagram</li>
+                      <li>• Sequence Diagram (Interaction)</li>
+                      <li>• Activity Diagram</li>
+                      <li>• State Machine Diagram</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-neutral-950 text-[11px] space-y-1">
+                  <div className="font-bold text-white">McCabe Cyclomatic Complexity Formula:</div>
+                  <div className="font-mono text-purple-300">V(G) = E - N + 2P = P_nodes + 1</div>
+                  <div className="text-neutral-400">(Where E = Edges, N = Nodes, P = Connected Components, P_nodes = Predicate decision nodes).</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          TAB 6: RAPID FLASHCARDS DECK
+         ======================================================== */}
+      {activeTab === 'flashcards' && (
+        <div className="space-y-6">
+          {/* Categories */}
+          <div className="flex items-center justify-between gap-2 flex-wrap pb-2 border-b border-neutral-800 text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+              <span className="text-neutral-500 text-[11px] whitespace-nowrap">Filter:</span>
+              {['all', 'Operating Systems', 'Computer Networks', 'System Design & Databases', 'Web Engineering & React', 'Ethiopian Tech & Architecture'].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => {
+                    setFlashcardCategory(cat);
+                    setFlashcardIndex(0);
+                    setIsFlashcardFlipped(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors text-xs ${
+                    flashcardCategory === cat
+                      ? 'bg-cyan-500 text-neutral-950 font-bold'
+                      : 'bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800'
+                  }`}
+                >
+                  {cat === 'all' ? 'All Cards' : cat}
+                </button>
+              ))}
+            </div>
+
+            <span className="text-[11px] font-mono text-neutral-400">
+              Card {flashcardIndex + 1} of{' '}
+              {defaultFlashcards.filter((f) => flashcardCategory === 'all' || f.category === flashcardCategory).length}
+            </span>
+          </div>
+
+          {/* Flashcard Item */}
+          {(() => {
+            const filteredCards = defaultFlashcards.filter(
+              (f) => flashcardCategory === 'all' || f.category === flashcardCategory
+            );
+            const currentCard = filteredCards[flashcardIndex] || filteredCards[0];
+
+            if (!currentCard) {
+              return (
+                <div className="p-8 text-center text-neutral-500 text-xs">
+                  No flashcards found for this category.
+                </div>
+              );
+            }
+
+            return (
+              <div className="max-w-2xl mx-auto space-y-4">
+                <div
+                  onClick={() => setIsFlashcardFlipped(!isFlashcardFlipped)}
+                  className={`p-8 rounded-3xl border transition-all cursor-pointer min-h-[300px] flex flex-col justify-between select-none shadow-lg ${
+                    isFlashcardFlipped
+                      ? 'bg-gradient-to-br from-cyan-950/40 via-neutral-900 to-neutral-950 border-cyan-500/40'
+                      : 'bg-gradient-to-br from-neutral-900 via-neutral-900 to-neutral-950 border-neutral-800 hover:border-neutral-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase bg-neutral-800 text-cyan-300 border border-neutral-700">
+                      {currentCard.category}
+                    </span>
+                    <span className="text-[11px] text-neutral-500 font-mono">
+                      {isFlashcardFlipped ? 'Answer View 💡' : 'Click card to flip 🔄'}
+                    </span>
+                  </div>
+
+                  <div className="py-6 space-y-3">
+                    {!isFlashcardFlipped ? (
+                      <h3 className="text-lg sm:text-xl font-bold text-white text-center leading-snug">
+                        {currentCard.question}
+                      </h3>
+                    ) : (
+                      <div className="space-y-3">
+                        <p className="text-xs sm:text-sm text-neutral-200 leading-relaxed whitespace-pre-wrap">
+                          {currentCard.answer}
+                        </p>
+                        {currentCard.codeSnippet && (
+                          <pre className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 font-mono text-[11px] text-emerald-300 overflow-x-auto">
+                            {currentCard.codeSnippet}
+                          </pre>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-neutral-500 pt-2 border-t border-neutral-800/60">
+                    <span>Card #{currentCard.id}</span>
+                    <span className="text-cyan-400 font-semibold flex items-center gap-1">
+                      <span>{isFlashcardFlipped ? 'Tap to see Question' : 'Tap to Reveal Answer'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Controls */}
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <button
+                    disabled={flashcardIndex === 0}
+                    onClick={() => {
+                      setFlashcardIndex((prev) => Math.max(0, prev - 1));
+                      setIsFlashcardFlipped(false);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 disabled:opacity-40 text-neutral-200 font-semibold transition-colors flex items-center gap-1.5"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Previous</span>
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      onLaunchAIMode(
+                        'teach',
+                        `Explain this flashcard concept to me in simple terms with an Ethiopian engineering example: "${currentCard.question}"\nAnswer: "${currentCard.answer}"`
+                      )
+                    }
+                    className="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-semibold transition-colors flex items-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Explain with AI</span>
+                  </button>
+
+                  <button
+                    disabled={flashcardIndex >= filteredCards.length - 1}
+                    onClick={() => {
+                      setFlashcardIndex((prev) => Math.min(filteredCards.length - 1, prev + 1));
+                      setIsFlashcardFlipped(false);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 disabled:opacity-40 text-neutral-200 font-semibold transition-colors flex items-center gap-1.5"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

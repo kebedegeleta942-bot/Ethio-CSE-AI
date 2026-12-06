@@ -43,7 +43,18 @@ export default function App() {
   const [profile, setProfile] = useState<StudentProfile>(() => {
     try {
       const saved = localStorage.getItem('ethiocse_profile');
-      return saved ? JSON.parse(saved) : initialProfile;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...initialProfile,
+          ...parsed,
+          interests: Array.isArray(parsed.interests) ? parsed.interests : initialProfile.interests,
+          preferredLanguages: Array.isArray(parsed.preferredLanguages) ? parsed.preferredLanguages : initialProfile.preferredLanguages,
+          mainChallenges: Array.isArray(parsed.mainChallenges) ? parsed.mainChallenges : initialProfile.mainChallenges,
+          helpGoals: Array.isArray(parsed.helpGoals) ? parsed.helpGoals : initialProfile.helpGoals,
+        };
+      }
+      return initialProfile;
     } catch {
       return initialProfile;
     }
